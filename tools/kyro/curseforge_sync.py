@@ -74,8 +74,22 @@ def fetch_game_versions(token):
 def fetch_existing_files(token, project_id):
     """
     Fetch existing files for the project to prevent duplicate uploads.
-    Uses CurseForge's public files endpoints with pagination.
+    Checks CFWidget first (reliable public mirror), then CurseForge public endpoints.
     """
+    try:
+        cfw_resp = requests.get(
+            f"https://api.cfwidget.com/{project_id}",
+            headers={"User-Agent": "DimToggle-Release-Sync/2.0"},
+            timeout=15,
+        )
+        if cfw_resp.status_code == 200:
+            cfw_files = cfw_resp.json().get("files", [])
+            if cfw_files:
+                print(f"Retrieved {len(cfw_files)} existing file record(s) from CFWidget.")
+                return cfw_files
+    except requests.RequestException as exc:
+        print(f"Notice: CFWidget check failed: {exc}", file=sys.stderr)
+
     public_endpoints = [
         f"https://www.curseforge.com/api/v1/mods/{project_id}/files",
         f"https://api.curse.tools/v1/cf/mods/{project_id}/files"
@@ -318,8 +332,8 @@ def main():
     existing_display_names = set()
     for f in existing_files:
         if isinstance(f, dict):
-            fn = str(f.get("fileName", "")).strip().lower()
-            dn = str(f.get("displayName", "")).strip().lower()
+            fn = str(f.get("fileName") or f.get("name") or "").strip().lower()
+            dn = str(f.get("displayName") or f.get("display") or "").strip().lower()
             if fn:
                 existing_filenames.add(fn)
             if dn:
