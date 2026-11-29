@@ -1,6 +1,7 @@
 name: modrinth-release
 
 on:
+  workflow_call:
   workflow_dispatch:
 
 permissions:

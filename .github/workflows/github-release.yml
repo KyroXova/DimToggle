@@ -109,3 +109,13 @@ jobs:
               --title "DimToggle $TAG" \
               --notes-file release-notes.md
           fi
+
+  publish-curseforge:
+    needs: release
+    uses: ./.github/workflows/curseforge-release.yml
+    secrets: inherit
+
+  publish-modrinth:
+    needs: release
+    uses: ./.github/workflows/modrinth-release.yml
+    secrets: inherit
