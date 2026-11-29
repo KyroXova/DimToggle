@@ -125,7 +125,24 @@ def generate_manifest(jars_dir, tag_name, repo_name="KyroXova/DimToggle"):
         })
     return manifest
 
-def generate_download_matrix_md(manifest, targets_json_path=None):
+def _format_mc_cells(mc, by_mc):
+    row = by_mc[mc]
+    cells = [f"**{mc}**"]
+    for ldr in ["forge", "fabric", "neoforge"]:
+        if ldr in row:
+            entry = row[ldr]
+            gh_link = f"[GitHub]({entry['download_url']})"
+            if "files/" in entry["curseforge_url"]:
+                cf_link = f"[CurseForge]({entry['curseforge_url']})"
+                cells.append(f"{gh_link} · {cf_link}")
+            else:
+                cells.append(gh_link)
+        else:
+            cells.append("—")
+    return cells
+
+
+def generate_download_matrix_md(manifest, targets_json_path=None, column_groups=2):
     if targets_json_path is None:
         targets_json_path = ROOT / "targets.json"
 
@@ -142,37 +159,37 @@ def generate_download_matrix_md(manifest, targets_json_path=None):
             targets_data = json.load(f)
             for t in targets_data.get('targets', []):
                 ordered_versions.append(t['minecraft'])
-    
+
     for mc in by_mc:
         if mc not in ordered_versions:
             ordered_versions.append(mc)
+
+    active_versions = [mc for mc in ordered_versions if mc in by_mc]
+    groups = max(1, column_groups if len(active_versions) >= 6 else 1)
+
+    header_group = ["MC", "Forge", "Fabric", "NeoForge"] if groups > 1 else ["Minecraft Version", "Forge", "Fabric", "NeoForge"]
+    headers = header_group * groups
+    aligns = [":---:"] * (4 * groups)
 
     lines = [
         "## Downloads & Artifact Matrix",
         "",
         "*All builds are server-side; clients do not require installation.*",
         "",
-        "| Minecraft Version | Forge | Fabric | NeoForge |",
-        "|:---:|:---:|:---:|:---:|"
+        "| " + " | ".join(headers) + " |",
+        "|" + "|".join(aligns) + "|"
     ]
 
-    for mc in ordered_versions:
-        if mc not in by_mc:
-            continue
-        row = by_mc[mc]
-        cells = []
-        for ldr in ["forge", "fabric", "neoforge"]:
-            if ldr in row:
-                entry = row[ldr]
-                gh_link = f"[GitHub]({entry['download_url']})"
-                if "files/" in entry["curseforge_url"]:
-                    cf_link = f"[CurseForge]({entry['curseforge_url']})"
-                    cells.append(f"{gh_link} · {cf_link}")
-                else:
-                    cells.append(gh_link)
+    rows_per_group = (len(active_versions) + groups - 1) // groups if active_versions else 0
+    for r in range(rows_per_group):
+        row_cells = []
+        for g in range(groups):
+            idx = g * rows_per_group + r
+            if idx < len(active_versions):
+                row_cells.extend(_format_mc_cells(active_versions[idx], by_mc))
             else:
-                cells.append("—")
-        lines.append(f"| **{mc}** | {cells[0]} | {cells[1]} | {cells[2]} |")
+                row_cells.extend(["", "", "", ""])
+        lines.append("| " + " | ".join(row_cells) + " |")
 
     return '\n'.join(lines)
 
