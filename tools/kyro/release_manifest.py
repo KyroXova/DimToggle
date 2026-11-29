@@ -42,13 +42,29 @@ def parse_jar_name(filename):
     return None, None, None
 
 def load_curseforge_map():
+    cf_map = {}
     cf_path = ROOT / "tools" / "kyro" / "curseforge_files.json"
     if cf_path.exists():
         try:
-            return json.loads(cf_path.read_text(encoding="utf-8"))
+            cf_map.update(json.loads(cf_path.read_text(encoding="utf-8")))
         except (json.JSONDecodeError, OSError):
-            return {}
-    return {}
+            pass
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            "https://api.cfwidget.com/1378571",
+            headers={"User-Agent": "DimToggle-Release-Sync/2.0"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for item in data.get("files", []):
+            name = item.get("name")
+            fid = item.get("id")
+            if name and fid:
+                cf_map[name] = str(fid)
+    except Exception:
+        pass
+    return cf_map
 
 def generate_from_github(tag_name, repo_name="KyroXova/DimToggle", token=None):
     import requests
