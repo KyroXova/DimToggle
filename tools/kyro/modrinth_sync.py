@@ -41,13 +41,13 @@ def sync_project_metadata(auth_headers: dict[str, str], project_id: str, descrip
         "server_side": "required",
     }
     try:
-        resp = requests.patch(url, json=payload, headers=auth_headers, timeout=20)
+        resp = requests.patch(url, json=payload, headers=auth_headers, timeout=60)
         if resp.status_code in (200, 204):
             v3_resp = requests.patch(
                 f"https://api.modrinth.com/v3/project/{project_id}",
                 json={"environment": "server_only"},
                 headers=auth_headers,
-                timeout=20,
+                timeout=60,
             )
             if v3_resp.status_code not in (200, 204):
                 print(f"Modrinth v3 environment note HTTP {v3_resp.status_code}: {v3_resp.text}")
