@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Modrinth release publisher and description/environment sync for DimToggle.
 Uploads release JARs with proper metadata (Minecraft version, ModLoader,
@@ -113,9 +112,10 @@ def main() -> None:
     print(f"Starting Modrinth release sync for DimToggle {mod_version} (Project ID: {project_id})...")
 
     desc_path = "Curseforge-desc.md" if os.path.exists("Curseforge-desc.md") else "README.md"
+    metadata_ok = True
     if os.path.exists(desc_path):
         with open(desc_path, "r", encoding="utf-8") as f:
-            sync_project_metadata(auth_headers, project_id, f.read().strip())
+            metadata_ok = sync_project_metadata(auth_headers, project_id, f.read().strip())
 
     existing_versions = fetch_existing_versions(auth_headers, project_id)
     existing_numbers = {str(v.get("version_number", "")).strip().lower() for v in existing_versions}
@@ -205,7 +205,7 @@ def main() -> None:
         time.sleep(1)
 
     print(f"Modrinth upload complete: {success_count} succeeded, {fail_count} failed.")
-    if fail_count > 0:
+    if fail_count > 0 or not metadata_ok:
         sys.exit(1)
 
 
